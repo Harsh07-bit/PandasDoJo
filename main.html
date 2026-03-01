@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pandas Dojo — Unlimited</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/pyodide/v0.23.4/full/pyodide.js"></script>
+<style>
+:root {
+  --bg: #080b10;
+  --s1: #0e1117;
+  --s2: #141820;
+  --s3: #1c2230;
+  --border: #232c3d;
+  --accent: #00d4ff;
+  --accent2: #ff6b35;
+  --gold: #ffd166;
+  --green: #06d6a0;
+  --red: #ef233c;
+  --purple: #9b5de5;
+  --text: #dce4f0;
+  --muted: #4a5568;
+  --muted2: #718096;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ─── LOADING ─────────────────────────────────────── */
+#loading {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px;
+  z-index: 999;
+}
+.load-logo { font-family: 'Bebas Neue'; font-size: 3.5rem; letter-spacing: 4px; color: var(--accent); }
+.load-sub { color: var(--muted2); font-size: 0.9rem; }
+.load-bar { width: 200px; height: 3px; background: var(--s3); border-radius: 2px; overflow: hidden; }
+.load-fill { height: 100%; background: var(--accent); animation: loadpulse 1.2s ease-in-out infinite; }
+@keyframes loadpulse { 0%,100%{width:20%} 50%{width:80%} }
+
+/* ─── TOP BAR ─────────────────────────────────────── */
+.topbar {
+  background: var(--s1);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  height: 52px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.brand { font-family: 'Bebas Neue'; font-size: 1.5rem; letter-spacing: 3px; color: var(--accent); }
+.brand span { color: var(--accent2); }
+
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+
+.stat-chip {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--s3); border: 1px solid var(--border);
+  padding: 4px 12px; border-radius: 20px;
+  font-size: 0.8rem; font-weight: 500;
+}
+.stat-chip .val { color: var(--gold); font-weight: 700; }
+.stat-chip.streak .val { color: var(--accent2); }
+.stat-chip.acc .val { color: var(--green); }
+
+#status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--muted); transition: background 0.3s;
+}
+#status-dot.ready { background: var(--green); box-shadow: 0 0 6px var(--green); }
+#status-dot.running { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+#status-dot.error { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+/* ─── CATEGORY BAR ────────────────────────────────── */
+.catbar {
+  background: var(--s1);
+  border-bottom: 1px solid var(--border);
+  display: flex; gap: 0; overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+.catbar::-webkit-scrollbar { display: none; }
+
+.cat-btn {
+  padding: 10px 18px;
+  background: none; border: none; border-bottom: 2px solid transparent;
+  color: var(--muted2); font-family: 'DM Sans'; font-size: 0.78rem;
+  font-weight: 500; cursor: pointer; white-space: nowrap;
+  transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px;
+}
+.cat-btn:hover { color: var(--text); }
+.cat-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.cat-btn .count {
+  background: var(--s3); color: var(--muted2); font-size: 0.65rem;
+  padding: 1px 6px; border-radius: 10px; margin-left: 6px;
+}
+
+/* ─── MAIN 3-COLUMN ───────────────────────────────── */
+.main {
+  display: grid;
+  grid-template-columns: 300px 1fr 45%;
+  flex: 1; overflow: hidden;
+}
+
+/* ─── LEFT PANEL ──────────────────────────────────── */
+.left-panel {
+  background: var(--s1);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+
+.panel-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--muted2);
+  display: flex; justify-content: space-between; align-items: center;
+}
+
+.q-meta {
+  padding: 16px;
+  flex: 1; overflow-y: auto;
+}
+
+.scenario-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1.5px; padding: 4px 10px; border-radius: 4px;
+  margin-bottom: 14px;
+}
+
+.difficulty-bar {
+  display: flex; gap: 4px; margin-bottom: 16px;
+}
+.d-pip {
+  height: 4px; flex: 1; border-radius: 2px;
+  background: var(--border);
+}
+.d-pip.filled.easy { background: var(--green); }
+.d-pip.filled.medium { background: var(--gold); }
+.d-pip.filled.hard { background: var(--red); }
+
+.q-title {
+  font-size: 1.05rem; font-weight: 700; line-height: 1.4;
+  margin-bottom: 12px; color: var(--text);
+}
+
+.q-desc {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem; line-height: 1.8; color: #8899b0;
+  margin-bottom: 16px;
+}
+.q-desc code {
+  color: var(--accent);
+  background: var(--s3); padding: 1px 5px; border-radius: 3px;
+}
+
+.dataset-preview {
+  background: var(--s3); border: 1px solid var(--border);
+  border-radius: 6px; padding: 10px 12px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem;
+  color: var(--muted2); margin-bottom: 14px;
+}
+.dataset-preview .dp-title {
+  color: var(--purple); font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 1px; margin-bottom: 6px; font-weight: 600;
+}
+
+.hint-btn {
+  width: 100%; padding: 8px;
+  background: none; border: 1px dashed var(--border);
+  color: var(--muted2); font-family: 'DM Sans'; font-size: 0.78rem;
+  cursor: pointer; border-radius: 6px; transition: all 0.2s;
+  margin-bottom: 8px;
+}
+.hint-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+.hint-reveal {
+  background: #1a1500; border: 1px solid var(--gold);
+  border-radius: 6px; padding: 10px 12px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+  color: #e6c96a; display: none; margin-bottom: 8px;
+}
+
+.skip-btn {
+  width: 100%; padding: 7px;
+  background: none; border: 1px solid var(--border);
+  color: var(--muted); font-family: 'DM Sans'; font-size: 0.76rem;
+  cursor: pointer; border-radius: 6px; transition: all 0.2s;
+}
+.skip-btn:hover { border-color: var(--red); color: var(--red); }
+
+/* Question counter */
+.q-counter {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem; color: var(--muted2);
+  display: flex; justify-content: space-between;
+}
+
+/* ─── MIDDLE: EDITOR ──────────────────────────────── */
+.editor-panel {
+  display: flex; flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: #07090e;
+}
+
+.editor-head {
+  background: var(--s2);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 14px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+
+.file-tab {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem; color: var(--muted2);
+  background: var(--s3); padding: 4px 12px; border-radius: 4px;
+}
+
+.run-btn {
+  background: var(--accent); border: none; color: #000;
+  font-family: 'DM Sans'; font-size: 0.75rem; font-weight: 700;
+  padding: 5px 16px; border-radius: 4px; cursor: pointer;
+  text-transform: uppercase; letter-spacing: 1px;
+  transition: opacity 0.2s;
+}
+.run-btn:hover { opacity: 0.85; }
+
+.line-numbers {
+  display: flex;
+  flex: 1; overflow: hidden;
+}
+
+.ln {
+  background: #070a0f;
+  padding: 16px 10px 16px 16px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px; line-height: 1.9;
+  color: var(--muted); text-align: right;
+  user-select: none; min-width: 44px;
+  border-right: 1px solid var(--border);
+}
+
+#code-input {
+  flex: 1; background: #07090e;
+  color: #a8dadc; border: none;
+  padding: 16px; font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px; line-height: 1.9; resize: none; outline: none;
+  caret-color: var(--accent);
+}
+#code-input::placeholder { color: #1e2a3a; }
+
+.editor-footer {
+  background: var(--s2); border-top: 1px solid var(--border);
+  padding: 5px 14px; font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem; color: var(--muted); display: flex;
+  justify-content: space-between;
+}
+
+/* ─── RIGHT: OUTPUT ───────────────────────────────── */
+.output-panel {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg);
+}
+
+.output-head {
+  background: var(--s2); border-bottom: 1px solid var(--border);
+  padding: 8px 14px; display: flex; justify-content: space-between;
+  align-items: center;
+}
+.output-label {
+  font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--muted2);
+}
+#output-shape { font-size: 0.72rem; color: var(--purple); font-family: 'IBM Plex Mono'; }
+
+.output-body {
+  flex: 1; overflow: auto; padding: 16px;
+}
+
+/* Table */
+table.df {
+  border-collapse: collapse; width: 100%;
+  font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+}
+table.df th {
+  background: var(--s3); color: var(--accent); padding: 7px 12px;
+  text-align: left; border: 1px solid var(--border);
+  font-weight: 600; position: sticky; top: 0;
+  font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px;
+}
+table.df td {
+  padding: 6px 12px; border: 1px solid var(--border); color: var(--text);
+}
+table.df td.idx { color: var(--muted); background: var(--s1); }
+table.df tr:nth-child(even) td:not(.idx) { background: #0d1018; }
+table.df tr:hover td { background: #141c28; }
+
+.output-series {
+  font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+}
+.s-row {
+  display: flex; gap: 20px; padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.s-idx { color: var(--muted); min-width: 40px; }
+.s-val { color: var(--text); }
+
+.scalar-out {
+  font-family: 'IBM Plex Mono', monospace; font-size: 1.6rem;
+  color: var(--gold); padding: 24px;
+  background: var(--s2); border-radius: 8px;
+  border: 1px solid var(--border); display: inline-block;
+}
+
+.error-out {
+  background: #120506; border: 1px solid var(--red);
+  border-radius: 8px; padding: 14px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+  color: #ff8a8a; white-space: pre-wrap;
+}
+
+.placeholder-out {
+  color: var(--muted); font-size: 0.85rem;
+  text-align: center; margin-top: 80px;
+  font-family: 'IBM Plex Mono', monospace; line-height: 2;
+}
+
+/* ─── SUCCESS OVERLAY ─────────────────────────────── */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.85);
+  align-items: center; justify-content: center;
+  z-index: 500; backdrop-filter: blur(4px);
+}
+.overlay.show { display: flex; }
+
+.success-card {
+  background: var(--s2);
+  border: 1px solid var(--green);
+  border-radius: 14px; padding: 36px 44px;
+  text-align: center; max-width: 380px; width: 90%;
+  animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes popIn { from{transform:scale(0.8);opacity:0} to{transform:scale(1);opacity:1} }
+
+.sc-emoji { font-size: 2.8rem; margin-bottom: 10px; }
+.sc-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 6px; }
+.sc-pts { color: var(--green); font-size: 1rem; margin-bottom: 6px; font-family: 'IBM Plex Mono'; }
+.sc-streak { color: var(--accent2); font-size: 0.85rem; margin-bottom: 22px; }
+
+.sc-next {
+  background: var(--green); border: none; color: #000;
+  font-family: 'DM Sans'; font-size: 0.95rem; font-weight: 700;
+  padding: 11px 30px; border-radius: 8px; cursor: pointer;
+  transition: transform 0.2s;
+}
+.sc-next:hover { transform: scale(1.04); }
+
+/* ─── SCROLLBAR ───────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="load-logo">Pandas <span style="color:var(--accent2)">Dojo</span></div>
+  <div class="load-sub">Booting Python environment...</div>
+  <div class="load-bar"><div class="load-fill"></div></div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="success-card">
+    <div class="sc-emoji" id="sc-emoji">✅</div>
+    <div class="sc-title" id="sc-title">Correct!</div>
+    <div class="sc-pts" id="sc-pts">+15 points</div>
+    <div class="sc-streak" id="sc-streak">🔥 Streak: 3</div>
+    <button class="sc-next" onclick="nextQuestion()">Next Question →</button>
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="brand">Pandas <span>Dojo</span></div>
+  <div class="topbar-right">
+    <div class="stat-chip">⚡ Score: <span class="val" id="score">0</span></div>
+    <div class="stat-chip streak">🔥 <span class="val" id="streak">0</span></div>
+    <div class="stat-chip acc">✓ <span class="val" id="accuracy">-</span></div>
+    <div id="status-dot"></div>
+  </div>
+</div>
+
+<div class="catbar" id="catbar"></div>
+
+<div class="main">
+  <div class="left-panel">
+    <div class="panel-head">
+      <span>Mission</span>
+      <span id="q-num" style="color:var(--accent);font-size:0.75rem"></span>
+    </div>
+    <div class="q-meta">
+      <div class="scenario-tag" id="scenario-tag"></div>
+      <div class="difficulty-bar" id="diff-bar">
+        <div class="d-pip" id="p1"></div>
+        <div class="d-pip" id="p2"></div>
+        <div class="d-pip" id="p3"></div>
+      </div>
+      <div class="q-title" id="q-title">Loading...</div>
+      <div class="q-desc" id="q-desc"></div>
+      <div class="dataset-preview" id="dataset-preview">
+        <div class="dp-title">Dataset Preview</div>
+        <div id="dp-content"></div>
+      </div>
+      <button class="hint-btn" onclick="toggleHint()">💡 Show Hint</button>
+      <div class="hint-reveal" id="hint-box"></div>
+      <button class="skip-btn" onclick="skipQuestion()">↪ Skip Question</button>
+    </div>
+    <div class="q-counter">
+      <span>Answered: <b id="ans-count">0</b></span>
+      <span>Category: <b id="cat-label">All</b></span>
+    </div>
+  </div>
+
+  <div class="editor-panel">
+    <div class="editor-head">
+      <div class="file-tab">solution.py</div>
+      <button class="run-btn" onclick="runManual()">▶ Run</button>
+    </div>
+    <div class="line-numbers">
+      <div class="ln" id="line-nums">1</div>
+      <textarea id="code-input" spellcheck="false"
+        placeholder="# df is pre-loaded&#10;# Write your pandas solution here..."></textarea>
+    </div>
+    <div class="editor-footer">
+      <span>Python 3 • Pandas</span>
+      <span id="run-time"></span>
+    </div>
+  </div>
+
+  <div class="output-panel">
+    <div class="output-head">
+      <span class="output-label">Output</span>
+      <span id="output-shape"></span>
+    </div>
+    <div class="output-body" id="output">
+      <div class="placeholder-out">▶ Run your code to see output</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// QUESTION BANK — 50+ real-life scenario questions
+// ═══════════════════════════════════════════════════════
+const QUESTIONS = [
+
+  // ── SELECTION & INDEXING ─────────────────────────
+  {cat:"Selection", diff:"easy", scenario:"E-Commerce", icon:"🛒", points:5,
+   title:"Display All Orders",
+   desc:"You are a data analyst at Flipkart. The <code>df</code> contains order data.\nDisplay the entire orders table.",
+   dataset:"orders: order_id, customer, product, amount, status, city",
+   hint:"Just type: df",
+   check: c => /^\s*df\s*$/.test(c.trim()),
+   setup:`df = pd.DataFrame({'order_id':[1001,1002,1003,1004,1005],'customer':['Ravi','Priya','Amit','Sara','Kiran'],'product':['Phone','Laptop','Tablet','Watch','Earbuds'],'amount':[15000,55000,22000,8000,3500],'status':['Delivered','Pending','Delivered','Cancelled','Delivered'],'city':['Mumbai','Delhi','Pune','Bangalore','Chennai']})`
+  },
+  {cat:"Selection", diff:"easy", scenario:"HR", icon:"👥", points:5,
+   title:"Select Employee Names",
+   desc:"HR team wants only the <code>name</code> column from the employee DataFrame.\nReturn just the names.",
+   dataset:"employees: emp_id, name, department, salary, years_exp",
+   hint:"Use: df['name']",
+   check: c => /df\[['\"]name['\"]/.test(c),
+   setup:`df = pd.DataFrame({'emp_id':[101,102,103,104,105],'name':['Deepak','Anita','Rahul','Sneha','Vikas'],'department':['IT','HR','Finance','IT','Marketing'],'salary':[75000,55000,65000,80000,60000],'years_exp':[3,5,7,2,4]})`
+  },
+  {cat:"Selection", diff:"easy", scenario:"Banking", icon:"🏦", points:5,
+   title:"Select Multiple Columns",
+   desc:"A bank analyst needs only <code>account_no</code> and <code>balance</code> columns from the accounts table.",
+   dataset:"accounts: account_no, holder_name, balance, account_type, branch",
+   hint:"Use: df[['account_no', 'balance']]",
+   check: c => /df\[\[/.test(c) && /account_no/.test(c) && /balance/.test(c),
+   setup:`df = pd.DataFrame({'account_no':['SB001','SB002','SB003','SB004','SB005'],'holder_name':['Raj','Meena','Suresh','Pooja','Arjun'],'balance':[15000,82000,3500,120000,45000],'account_type':['Savings','Current','Savings','Current','Savings'],'branch':['Andheri','Bandra','Dadar','Colaba','Borivali']})`
+  },
+  {cat:"Selection", diff:"medium", scenario:"Sales", icon:"📊", points:10,
+   title:"iloc Row Selection",
+   desc:"Your manager wants to see only the first 3 rows of the sales report.\nUse <code>iloc</code> to select them.",
+   dataset:"sales: rep_name, region, q1_sales, q2_sales, target",
+   hint:"Use: df.iloc[:3]",
+   check: c => /iloc/.test(c) && /[:3]|0:3/.test(c),
+   setup:`df = pd.DataFrame({'rep_name':['Amit','Priya','Ravi','Sara','Kiran','Deepak'],'region':['North','South','East','West','North','South'],'q1_sales':[120000,95000,140000,88000,110000,130000],'q2_sales':[135000,105000,125000,92000,118000,142000],'target':[125000,100000,130000,90000,115000,135000]})`
+  },
+  {cat:"Selection", diff:"medium", scenario:"Healthcare", icon:"🏥", points:10,
+   title:"loc with Label",
+   desc:"A hospital admin needs patient records where index label is between 2 and 4.\nUse <code>loc</code> for label-based selection.",
+   dataset:"patients: name, age, diagnosis, ward, doctor",
+   hint:"Use: df.loc[2:4]",
+   check: c => /\.loc\[/.test(c),
+   setup:`df = pd.DataFrame({'name':['Raj','Meera','Suresh','Anita','Vikram'],'age':[45,32,67,28,54],'diagnosis':['Diabetes','Fracture','Hypertension','Fever','Cardiac'],'ward':['A','B','C','A','B'],'doctor':['Dr.Sen','Dr.Rao','Dr.Khan','Dr.Sen','Dr.Mehta']})`
+  },
+
+  // ── FILTERING ────────────────────────────────────
+  {cat:"Filtering", diff:"easy", scenario:"E-Commerce", icon:"🛒", points:8,
+   title:"Filter Delivered Orders",
+   desc:"Show only orders with <code>status == 'Delivered'</code> from the Flipkart orders table.",
+   dataset:"orders: order_id, customer, product, amount, status, city",
+   hint:"Use: df[df['status'] == 'Delivered']",
+   check: c => /df\[.*status.*==.*Delivered/.test(c),
+   setup:`df = pd.DataFrame({'order_id':[1001,1002,1003,1004,1005,1006],'customer':['Ravi','Priya','Amit','Sara','Kiran','Deepak'],'product':['Phone','Laptop','Tablet','Watch','Earbuds','Camera'],'amount':[15000,55000,22000,8000,3500,28000],'status':['Delivered','Pending','Delivered','Cancelled','Delivered','Pending'],'city':['Mumbai','Delhi','Pune','Bangalore','Chennai','Hyderabad']})`
+  },
+  {cat:"Filtering", diff:"easy", scenario:"HR", icon:"👥", points:8,
+   title:"High Salary Employees",
+   desc:"Find all employees earning more than <code>70000</code> salary.",
+   dataset:"employees: name, department, salary, years_exp",
+   hint:"Use: df[df['salary'] > 70000]",
+   check: c => /salary.*>.*70000|70000.*<.*salary/.test(c),
+   setup:`df = pd.DataFrame({'name':['Deepak','Anita','Rahul','Sneha','Vikas','Meera'],'department':['IT','HR','Finance','IT','Marketing','IT'],'salary':[75000,55000,65000,85000,60000,90000],'years_exp':[3,5,7,2,4,6]})`
+  },
+  {cat:"Filtering", diff:"medium", scenario:"Banking", icon:"🏦", points:12,
+   title:"Multi-Condition Filter",
+   desc:"Find Savings accounts with balance greater than <code>50000</code>.\nUse <code>&</code> operator.",
+   dataset:"accounts: holder_name, balance, account_type, branch",
+   hint:"Use: df[(df['account_type'] == 'Savings') & (df['balance'] > 50000)]",
+   check: c => /&/.test(c) && /Savings/.test(c) && /50000/.test(c),
+   setup:`df = pd.DataFrame({'holder_name':['Raj','Meena','Suresh','Pooja','Arjun','Kavya'],'balance':[15000,82000,3500,120000,45000,95000],'account_type':['Savings','Current','Savings','Current','Savings','Savings'],'branch':['Andheri','Bandra','Dadar','Colaba','Borivali','Juhu']})`
+  },
+  {cat:"Filtering", diff:"medium", scenario:"E-Commerce", icon:"🛒", points:12,
+   title:"OR Condition Filter",
+   desc:"Get orders from either <code>Mumbai</code> or <code>Delhi</code>.\nUse the <code>|</code> operator.",
+   dataset:"orders: customer, product, amount, city",
+   hint:"Use: df[(df['city'] == 'Mumbai') | (df['city'] == 'Delhi')]",
+   check: c => /\|/.test(c) && /Mumbai/.test(c) && /Delhi/.test(c),
+   setup:`df = pd.DataFrame({'customer':['Ravi','Priya','Amit','Sara','Kiran','Deepak','Nisha'],'product':['Phone','Laptop','Tablet','Watch','Earbuds','Camera','Speaker'],'amount':[15000,55000,22000,8000,3500,28000,5500],'city':['Mumbai','Delhi','Pune','Bangalore','Mumbai','Delhi','Chennai']})`
+  },
+  {cat:"Filtering", diff:"medium", scenario:"Sales", icon:"📊", points:12,
+   title:"Filter with isin()",
+   desc:"A regional manager wants data for <code>North</code>, <code>East</code>, and <code>West</code> regions only.\nUse <code>isin()</code>.",
+   dataset:"sales: rep_name, region, q1_sales, target",
+   hint:"Use: df[df['region'].isin(['North', 'East', 'West'])]",
+   check: c => /isin/.test(c) && /North/.test(c),
+   setup:`df = pd.DataFrame({'rep_name':['Amit','Priya','Ravi','Sara','Kiran','Deepak','Neha'],'region':['North','South','East','West','North','South','East'],'q1_sales':[120000,95000,140000,88000,110000,130000,105000],'target':[125000,100000,130000,90000,115000,135000,110000]})`
+  },
+  {cat:"Filtering", diff:"hard", scenario:"Healthcare", icon:"🏥", points:18,
+   title:"String Filter with str.contains()",
+   desc:"Find all patients whose <code>diagnosis</code> contains the word <code>Heart</code>.\nUse <code>str.contains()</code>.",
+   dataset:"patients: name, age, diagnosis, ward",
+   hint:"Use: df[df['diagnosis'].str.contains('Heart')]",
+   check: c => /str\.contains/.test(c) && /Heart/.test(c),
+   setup:`df = pd.DataFrame({'name':['Raj','Meera','Suresh','Anita','Vikram','Kavya','Mohan'],'age':[45,32,67,28,54,41,63],'diagnosis':['Diabetes','Heart Attack','Hypertension','Fever','Heart Failure','Fracture','Heart Arrhythmia'],'ward':['A','ICU','B','A','ICU','C','ICU']})`
+  },
+  {cat:"Filtering", diff:"hard", scenario:"HR", icon:"👥", points:18,
+   title:"Filter with between()",
+   desc:"Find employees with <code>years_exp</code> between 3 and 7 (inclusive).\nUse <code>between()</code>.",
+   dataset:"employees: name, department, salary, years_exp",
+   hint:"Use: df[df['years_exp'].between(3, 7)]",
+   check: c => /between/.test(c) && /3/.test(c) && /7/.test(c),
+   setup:`df = pd.DataFrame({'name':['Deepak','Anita','Rahul','Sneha','Vikas','Meera','Arjun','Pooja'],'department':['IT','HR','Finance','IT','Marketing','IT','HR','Finance'],'salary':[75000,55000,65000,85000,60000,90000,70000,58000],'years_exp':[3,5,7,2,4,6,1,8]})`
+  },
+
+  // ── GROUPBY & AGGREGATION ─────────────────────────
+  {cat:"GroupBy", diff:"medium", scenario:"Sales", icon:"📊", points:15,
+   title:"Sales by Region",
+   desc:"Group sales data by <code>region</code> and calculate the <code>sum</code> of <code>q1_sales</code> for each region.",
+   dataset:"sales: rep_name, region, q1_sales, q2_sales",
+   hint:"Use: df.groupby('region')['q1_sales'].sum()",
+   check: c => /groupby.*region/.test(c) && /sum/.test(c),
+   setup:`df = pd.DataFrame({'rep_name':['Amit','Priya','Ravi','Sara','Kiran','Deepak','Neha','Rahul'],'region':['North','South','East','West','North','South','East','West'],'q1_sales':[120000,95000,140000,88000,110000,130000,105000,92000],'q2_sales':[135000,105000,125000,92000,118000,142000,115000,98000]})`
+  },
+  {cat:"GroupBy", diff:"medium", scenario:"HR", icon:"👥", points:15,
+   title:"Average Salary by Department",
+   desc:"Calculate the <b>average salary</b> for each <code>department</code>.",
+   dataset:"employees: name, department, salary, years_exp",
+   hint:"Use: df.groupby('department')['salary'].mean()",
+   check: c => /groupby.*department/.test(c) && /mean/.test(c),
+   setup:`df = pd.DataFrame({'name':['Deepak','Anita','Rahul','Sneha','Vikas','Meera','Arjun','Pooja','Rohan'],'department':['IT','HR','Finance','IT','Marketing','IT','HR','Finance','Marketing'],'salary':[75000,55000,65000,85000,60000,90000,58000,68000,62000],'years_exp':[3,5,7,2,4,6,1,8,3]})`
+  },
+  {cat:"GroupBy", diff:"medium", scenario:"E-Commerce", icon:"🛒", points:15,
+   title:"Order Count by City",
+   desc:"Count the number of orders from each <code>city</code>.",
+   dataset:"orders: order_id, customer, city, amount, status",
+   hint:"Use: df.groupby('city')['order_id'].count()",
+   check: c => /groupby.*city/.test(c) && /count/.test(c),
+   setup:`df = pd.DataFrame({'order_id':[1001,1002,1003,1004,1005,1006,1007,1008],'customer':['Ravi','Priya','Amit','Sara','Kiran','Deepak','Nisha','Mohan'],'city':['Mumbai','Delhi','Pune','Mumbai','Chennai','Delhi','Pune','Mumbai'],'amount':[15000,55000,22000,8000,3500,28000,5500,18000],'status':['Delivered','Pending','Delivered','Cancelled','Delivered','Pending','Delivered','Delivered']})`
+  },
+  {cat:"GroupBy", diff:"hard", scenario:"Banking", icon:"🏦", points:20,
+   title:"Multi-Aggregation",
+   desc:"Group by <code>account_type</code> and calculate both <code>mean</code> and <code>max</code> of <code>balance</code> using <code>agg()</code>.",
+   dataset:"accounts: holder_name, balance, account_type, branch",
+   hint:"Use: df.groupby('account_type')['balance'].agg(['mean', 'max'])",
+   check: c => /groupby/.test(c) && /agg/.test(c) && /mean/.test(c) && /max/.test(c),
+   setup:`df = pd.DataFrame({'holder_name':['Raj','Meena','Suresh','Pooja','Arjun','Kavya','Rohan','Priya'],'balance':[15000,82000,3500,120000,45000,95000,23000,78000],'account_type':['Savings','Current','Savings','Current','Savings','Savings','Current','Savings'],'branch':['Andheri','Bandra','Dadar','Colaba','Borivali','Juhu','Andheri','Bandra']})`
+  },
+  {cat:"GroupBy", diff:"hard", scenario:"Sales", icon:"📊", points:20,
+   title:"GroupBy with Transform",
+   desc:"Add a new column <code>region_avg</code> containing the average <code>q1_sales</code> for each rep's region.\nUse <code>transform()</code>.",
+   dataset:"sales: rep_name, region, q1_sales",
+   hint:"Use: df['region_avg'] = df.groupby('region')['q1_sales'].transform('mean')",
+   check: c => /transform/.test(c) && /groupby/.test(c),
+   setup:`df = pd.DataFrame({'rep_name':['Amit','Priya','Ravi','Sara','Kiran','Deepak','Neha','Rahul'],'region':['North','South','East','West','North','South','East','West'],'q1_sales':[120000,95000,140000,88000,110000,130000,105000,92000]})`
+  },
+
+  // ── SORTING ───────────────────────────────────────
+  {cat:"Sorting", diff:"easy", scenario:"E-Commerce", icon:"🛒", points:8,
+   title:"Sort by Amount",
+   desc:"Sort orders by <code>amount</code> from highest to lowest to find top spending customers.",
+   dataset:"orders: customer, product, amount, city",
+   hint:"Use: df.sort_values('amount', ascending=False)",
+   check: c => /sort_values.*amount/.test(c) && /ascending.*False|False.*ascending/.test(c),
+   setup:`df = pd.DataFrame({'customer':['Ravi','Priya','Amit','Sara','Kiran','Deepak'],'product':['Phone','Laptop','Tablet','Watch','Earbuds','Camera'],'amount':[15000,55000,22000,8000,3500,28000],'city':['Mumbai','Delhi','Pune','Bangalore','Chennai','Hyderabad']})`
+  },
+  {cat:"Sorting", diff:"medium", scenario:"HR", icon:"👥", points:12,
+   title:"Sort by Multiple Columns",
+   desc:"Sort employees first by <code>department</code> (ascending), then by <code>salary</code> (descending).",
+   dataset:"employees: name, department, salary",
+   hint:"Use: df.sort_values(['department','salary'], ascending=[True, False])",
+   check: c => /sort_values/.test(c) && /department/.test(c) && /salary/.test(c) && /False/.test(c),
+   setup:`df = pd.DataFrame({'name':['Deepak','Anita','Rahul','Sneha','Vikas','Meera','Arjun'],'department':['IT','HR','Finance','IT','Marketing','IT','HR'],'salary':[75000,55000,65000,85000,60000,90000,58000]})`
+  },
+  {cat:"Sorting", diff:"medium", scenario:"Banking", icon:"🏦", points:12,
+   title:"Top 3 Balances",
+   desc:"Find the top 3 accounts with the highest <code>balance</code>.\nSort and use head().",
+   dataset:"accounts: holder_name, balance, account_type",
+   hint:"Use: df.sort_values('balance', ascending=False).head(3)",
+   check: c => /sort_values.*balance/.test(c) && /head\(3\)/.test(c) && /False/.test(c),
+   setup:`df = pd.DataFrame({'holder_name':['Raj','Meena','Suresh','Pooja','Arjun','Kavya','Rohan'],'balance':[15000,82000,3500,120000,45000,95000,23000],'account_type':['Savings','Current','Savings','Current','Savings','Savings','Current']})`
+  },
+
+  // ── MUTATION / NEW COLUMNS ────────────────────────
+  {cat:"Mutation", diff:"medium", scenario:"E-Commerce", icon:"🛒", points:12,
+   title:"Calculate Discount Amount",
+   desc:"Add a new column <code>discount</code> which is 10% of <code>amount</code>.",
+   dataset:"orders: customer, product, amount, city",
+   hint:"Use: df['discount'] = df['amount'] * 0.10",
+   check: c => /df\[['\"]discount['\"]/.test(c) && /0\.10|0\.1/.test(c),
+   setup:`df = pd.DataFrame({'customer':['Ravi','Priya','Amit','Sara','Kiran'],'product':['Phone','Laptop','Tablet','Watch','Earbuds'],'amount':[15000,55000,22000,8000,3500],'city':['Mumbai','Delhi','Pune','Bangalore','Chennai']})`
+  },
+  {cat:"Mutation", diff:"medium", scenario:"HR", icon:"👥", points:12,
+   title:"Annual Salary Column",
+   desc:"Add a column <code>annual_salary</code> by multiplying <code>salary</code> by 12.",
+   dataset:"employees: name, department, salary",
+   hint:"Use: df['annual_salary'] = df['salary'] * 12",
+   check: c => /df\[['\"]annual_salary['\"]/.test(c) && /\*\s*12/.test(c),
+   setup:`df = pd.DataFrame({'name':['Deepak','Anita','Rahul','Sneha','Vikas'],'department':['IT','HR','Finance','IT','Marketing'],'salary':[75000,55000,65000,85000,60000]})`
+  },
+  {cat:"Mutation", diff:"hard", scenario:"Sales", icon:"📊", points:18,
+   title:"Apply with Lambda",
+   desc:"Add a column <code>performance</code>: if <code>q1_sales >= target</code>, set <code>'Hit'</code>, else <code>'Miss'</code>.\nUse <code>apply</code> with a <code>lambda</code>.",
+   dataset:"sales: rep_name, region, q1_sales, target",
+   hint:"Use: df['performance'] = df.apply(lambda row: 'Hit' if row['q1_sales'] >= row['target'] else 'Miss', axis=1)",
+   check: c => /apply/.test(c) && /lambda/.test(c) && /Hit/.test(c) && /Miss/.test(c),
+   setup:`df = pd.DataFrame({'rep_name':['Amit','Priya','Ravi','Sara','Kiran','Deepak'],'region':['North','South','East','West','North','South'],'q1_sales':[120000,95000,140000,88000,110000,130000],'target':[125000,100000,130000,90000,115000,135000]})`
+  },
+  {cat:"Mutation", diff:"hard", scenario:"Banking", icon:"🏦", points:18,
+   title:"Categorize Balance Tiers",
+   desc:"Add a column <code>tier</code>:\n<code>'Gold'</code> if balance > 80000,\n<code>'Silver'</code> if 30000-80000,\n<code>'Bronze'</code> otherwise.\nUse <code>np.where</code> or <code>apply</code>.",
+   dataset:"accounts: holder_name, balance, account_type",
+   hint:"Use: df['tier'] = df['balance'].apply(lambda x: 'Gold' if x>80000 else 'Silver' if x>=30000 else 'Bronze')",
+   check: c => /Gold/.test(c) && /Silver/.test(c) && /Bronze/.test(c) && /(apply|where)/.test(c),
+   setup:`df = pd.DataFrame({'holder_name':['Raj','Meena','Suresh','Pooja','Arjun','Kavya','Rohan','Priya'],'balance':[15000,82000,3500,120000,45000,95000,23000,78000],'account_type':['Savings','Current','Savings','Current','Savings','Savings','Current','Savings']})`
+  },
+  {cat:"Mutation", diff:"medium", scenario:"Healthcare", icon:"🏥", points:14,
+   title:"BMI Category Column",
+   desc:"Add a column <code>bmi_cat</code>: <code>'Underweight'</code> if bmi<18.5, <code>'Normal'</code> if 18.5-24.9, else <code>'Overweight'</code>.",
+   dataset:"patients: name, age, weight_kg, height_m, bmi",
+   hint:"Use apply lambda with bmi column: <18.5 → Underweight, <=24.9 → Normal, else Overweight",
+   check: c => /Underweight/.test(c) && /Normal/.test(c) && /Overweight/.test(c),
+   setup:`df = pd.DataFrame({'name':['Raj','Meera','Suresh','Anita','Vikram','Kavya'],'age':[45,32,67,28,54,41],'weight_kg':[85,52,95,48,78,62],'height_m':[1.75,1.60,1.68,1.55,1.72,1.63],'bmi':[27.8,20.3,33.7,19.9,26.4,23.3]})`
+  },
+
+  // ── STRING OPERATIONS ─────────────────────────────
+  {cat:"Strings", diff:"easy", scenario:"HR", icon:"👥", points:8,
+   title:"Uppercase Department Names",
+   desc:"Convert all <code>department</code> names to uppercase using <code>str.upper()</code>.",
+   dataset:"employees: name, department, salary",
+   hint:"Use: df['department'].str.upper()",
+   check: c => /str\.upper/.test(c),
+   setup:`df = pd.DataFrame({'name':['Deepak','Anita','Rahul','Sneha','Vikas','Meera'],'department':['IT','hr','Finance','it','marketing','IT'],'salary':[75000,55000,65000,85000,60000,90000]})`
+  },
+  {cat:"Strings", diff:"medium", scenario:"E-Commerce", icon:"🛒", points:12,
+   title:"Extract First Name",
+   desc:"The <code>full_name</code> column contains full names. Extract only the first name using <code>str.split()</code>.",
+   dataset:"customers: full_name, email, city",
+   hint:"Use: df['full_name'].str.split(' ').str[0]",
+   check: c => /str\.split/.test(c) && /\[0\]|\.str\[0\]/.test(c),
+   setup:`df = pd.DataFrame({'full_name':['Ravi Kumar','Priya Sharma','Amit Singh','Sara Mehta','Kiran Patel'],'email':['ravi@mail.com','priya@mail.com','amit@mail.com','sara@mail.com','kiran@mail.com'],'city':['Mumbai','Delhi','Pune','Bangalore','Chennai']})`
+  },
+  {cat:"Strings", diff:"medium", scenario:"Banking", icon:"🏦", points:12,
+   title:"Find Gmail Users",
+   desc:"Filter customers who use a <code>gmail.com</code> email address.\nUse <code>str.contains()</code>.",
+   dataset:"customers: name, email, account_type",
+   hint:"Use: df[df['email'].str.contains('gmail.com')]",
+   check: c => /str\.contains/.test(c) && /gmail/.test(c),
+   setup:`df = pd.DataFrame({'name':['Raj','Meena','Suresh','Pooja','Arjun','Kavya'],'email':['raj@gmail.com','meena@yahoo.com','suresh@gmail.com','pooja@outlook.com','arjun@gmail.com','kavya@rediffmail.com'],'account_type':['Savings','Current','Savings','Current','Savings','Savings']})`
+  },
+  {cat:"Strings", diff:"hard", scenario:"HR", icon:"👥", points:18,
+   title:"Replace & Clean Text",
+   desc:"The <code>department</code> column has inconsistent spacing. Use <code>str.strip()</code> and <code>str.replace()</code> to clean <code>' I T '</code> to <code>'IT'</code>.",
+   dataset:"employees: name, department, salary",
+   hint:"Use: df['department'] = df['department'].str.strip().str.replace(' ','',regex=False)",
+   check: c => /str\.strip/.test(c) || /str\.replace/.test(c),
+   setup:`df = pd.DataFrame({'name':['Deepak','Anita','Rahul','Sneha','Vikas'],'department':[' IT ','HR',' Finance ','  IT','Marketing  '],'salary':[75000,55000,65000,85000,60000]})`
+  },
+
+  // ── MISSING VALUES ────────────────────────────────
+  {cat:"Missing Data", diff:"easy", scenario:"Healthcare", icon:"🏥", points:8,
+   title:"Find Missing Values",
+   desc:"The patient dataset has some missing entries. Find which columns have null values and how many using <code>isnull().sum()</code>.",
+   dataset:"patients: name, age, diagnosis, blood_group, contact",
+   hint:"Use: df.isnull().sum()",
+   check: c => /isnull\(\)\.sum/.test(c),
+   setup:`import numpy as np\ndf = pd.DataFrame({'name':['Raj','Meera','Suresh',None,'Vikram'],'age':[45,None,67,28,54],'diagnosis':['Diabetes','Fracture',None,'Fever','Cardiac'],'blood_group':['A+','B+','O+','AB+',None],'contact':['99xx','88xx',None,'77xx','66xx']})`
+  },
+  {cat:"Missing Data", diff:"medium", scenario:"HR", icon:"👥", points:12,
+   title:"Fill Missing Salaries",
+   desc:"Fill missing <code>salary</code> values with the <b>mean</b> salary of the existing values.\nUse <code>fillna()</code>.",
+   dataset:"employees: name, department, salary",
+   hint:"Use: df['salary'].fillna(df['salary'].mean())",
+   check: c => /fillna/.test(c) && /mean/.test(c),
+   setup:`import numpy as np\ndf = pd.DataFrame({'name':['Deepak','Anita','Rahul','Sneha','Vikas','Meera'],'department':['IT','HR','Finance','IT','Marketing','IT'],'salary':[75000,None,65000,85000,None,90000]})`
+  },
+  {cat:"Missing Data", diff:"medium", scenario:"Sales", icon:"📊", points:12,
+   title:"Drop Rows with Nulls",
+   desc:"Drop all rows that have any <code>null</code> value from the sales DataFrame.\nUse <code>dropna()</code>.",
+   dataset:"sales: rep_name, region, q1_sales, q2_sales",
+   hint:"Use: df.dropna()",
+   check: c => /dropna/.test(c),
+   setup:`import numpy as np\ndf = pd.DataFrame({'rep_name':['Amit','Priya','Ravi',None,'Kiran'],'region':['North','South',None,'West','North'],'q1_sales':[120000,None,140000,88000,110000],'q2_sales':[135000,105000,125000,None,118000]})`
+  },
+  {cat:"Missing Data", diff:"hard", scenario:"E-Commerce", icon:"🛒", points:18,
+   title:"Forward Fill Missing",
+   desc:"Use <code>ffill()</code> to forward-fill missing <code>status</code> values in the orders DataFrame.",
+   dataset:"orders: order_id, customer, amount, status",
+   hint:"Use: df['status'] = df['status'].ffill()",
+   check: c => /ffill/.test(c),
+   setup:`import numpy as np\ndf = pd.DataFrame({'order_id':[1001,1002,1003,1004,1005,1006],'customer':['Ravi','Priya','Amit','Sara','Kiran','Deepak'],'amount':[15000,55000,22000,8000,3500,28000],'status':['Delivered',None,None,'Cancelled','Delivered',None]})`
+  },
+
+  // ── MERGING & JOINING ─────────────────────────────
+  {cat:"Merge/Join", diff:"medium", scenario:"HR", icon:"👥", points:15,
+   title:"Merge Employee with Department Info",
+   desc:"Merge <code>df_emp</code> with <code>df_dept</code> on <code>dept_id</code> to get department names.\nUse <code>pd.merge()</code>.",
+   dataset:"df_emp: emp_id, name, dept_id, salary\ndf_dept: dept_id, dept_name, location",
+   hint:"Use: pd.merge(df_emp, df_dept, on='dept_id')",
+   check: c => /merge/.test(c) && /dept_id/.test(c),
+   setup:`df_emp = pd.DataFrame({'emp_id':[101,102,103,104],'name':['Deepak','Anita','Rahul','Sneha'],'dept_id':[1,2,1,3],'salary':[75000,55000,65000,85000]})\ndf_dept = pd.DataFrame({'dept_id':[1,2,3],'dept_name':['IT','HR','Finance'],'location':['Mumbai','Delhi','Bangalore']})\ndf = df_emp`
+  },
+  {cat:"Merge/Join", diff:"medium", scenario:"Sales", icon:"📊", points:15,
+   title:"Left Join Orders with Products",
+   desc:"Perform a <code>left join</code> of <code>df_orders</code> with <code>df_products</code> on <code>product_id</code>.",
+   dataset:"df_orders: order_id, customer, product_id, qty\ndf_products: product_id, product_name, price",
+   hint:"Use: pd.merge(df_orders, df_products, on='product_id', how='left')",
+   check: c => /merge/.test(c) && /left/.test(c) && /product_id/.test(c),
+   setup:`df_orders = pd.DataFrame({'order_id':[1,2,3,4],'customer':['Ravi','Priya','Amit','Sara'],'product_id':[101,102,101,103],'qty':[1,2,1,3]})\ndf_products = pd.DataFrame({'product_id':[101,102],'product_name':['Phone','Laptop'],'price':[15000,55000]})\ndf = df_orders`
+  },
+  {cat:"Merge/Join", diff:"hard", scenario:"Banking", icon:"🏦", points:20,
+   title:"Merge with Indicator",
+   desc:"Merge <code>df_customers</code> with <code>df_loans</code> using <code>how='outer'</code> and <code>indicator=True</code> to see which records match.",
+   dataset:"df_customers: cust_id, name\ndf_loans: cust_id, loan_amount",
+   hint:"Use: pd.merge(df_customers, df_loans, on='cust_id', how='outer', indicator=True)",
+   check: c => /merge/.test(c) && /indicator/.test(c) && /outer/.test(c),
+   setup:`df_customers = pd.DataFrame({'cust_id':[1,2,3,4],'name':['Raj','Meena','Suresh','Pooja']})\ndf_loans = pd.DataFrame({'cust_id':[1,2,5],'loan_amount':[200000,500000,150000]})\ndf = df_customers`
+  },
+
+  // ── PIVOT & RESHAPE ───────────────────────────────
+  {cat:"Pivot", diff:"medium", scenario:"Sales", icon:"📊", points:15,
+   title:"Pivot Table — Region vs Quarter",
+   desc:"Create a pivot table showing <code>sum</code> of sales for each <code>region</code> across <code>q1_sales</code> and <code>q2_sales</code>.",
+   dataset:"sales: rep_name, region, q1_sales, q2_sales",
+   hint:"Use: df.pivot_table(values=['q1_sales','q2_sales'], index='region', aggfunc='sum')",
+   check: c => /pivot_table/.test(c) && /region/.test(c),
+   setup:`df = pd.DataFrame({'rep_name':['Amit','Priya','Ravi','Sara','Kiran','Deepak'],'region':['North','South','East','West','North','South'],'q1_sales':[120000,95000,140000,88000,110000,130000],'q2_sales':[135000,105000,125000,92000,118000,142000]})`
+  },
+  {cat:"Pivot", diff:"hard", scenario:"E-Commerce", icon:"🛒", points:20,
+   title:"Crosstab: City vs Status",
+   desc:"Use <code>pd.crosstab()</code> to create a frequency table of <code>city</code> vs <code>status</code>.",
+   dataset:"orders: customer, city, amount, status",
+   hint:"Use: pd.crosstab(df['city'], df['status'])",
+   check: c => /crosstab/.test(c) && /city/.test(c) && /status/.test(c),
+   setup:`df = pd.DataFrame({'customer':['Ravi','Priya','Amit','Sara','Kiran','Deepak','Nisha','Mohan'],'city':['Mumbai','Delhi','Pune','Mumbai','Chennai','Delhi','Pune','Mumbai'],'amount':[15000,55000,22000,8000,3500,28000,5500,18000],'status':['Delivered','Pending','Delivered','Cancelled','Delivered','Pending','Delivered','Delivered']})`
+  },
+  {cat:"Pivot", diff:"hard", scenario:"HR", icon:"👥", points:20,
+   title:"Melt — Wide to Long",
+   desc:"Use <code>pd.melt()</code> to convert <code>q1_target</code> and <code>q2_target</code> columns into rows with a <code>quarter</code> column.",
+   dataset:"sales: rep_name, region, q1_target, q2_target",
+   hint:"Use: pd.melt(df, id_vars=['rep_name','region'], var_name='quarter', value_name='target')",
+   check: c => /melt/.test(c) && /var_name/.test(c),
+   setup:`df = pd.DataFrame({'rep_name':['Amit','Priya','Ravi','Sara'],'region':['North','South','East','West'],'q1_target':[125000,100000,130000,90000],'q2_target':[130000,108000,135000,95000]})`
+  },
+
+  // ── TIME SERIES ───────────────────────────────────
+  {cat:"Time Series", diff:"medium", scenario:"Banking", icon:"🏦", points:15,
+   title:"Parse Date Column",
+   desc:"Convert the <code>transaction_date</code> column from string to datetime.\nUse <code>pd.to_datetime()</code>.",
+   dataset:"transactions: trans_id, amount, transaction_date, type",
+   hint:"Use: df['transaction_date'] = pd.to_datetime(df['transaction_date'])",
+   check: c => /to_datetime/.test(c),
+   setup:`df = pd.DataFrame({'trans_id':[1,2,3,4,5],'amount':[5000,12000,800,35000,2500],'transaction_date':['2024-01-15','2024-02-20','2024-01-05','2024-03-10','2024-02-28'],'type':['Debit','Credit','Debit','Credit','Debit']})`
+  },
+  {cat:"Time Series", diff:"hard", scenario:"E-Commerce", icon:"🛒", points:20,
+   title:"Extract Month from Date",
+   desc:"After parsing <code>order_date</code> as datetime, extract the <code>month</code> into a new column <code>order_month</code>.",
+   dataset:"orders: order_id, customer, amount, order_date",
+   hint:"Use: df['order_date'] = pd.to_datetime(df['order_date'])\nThen: df['order_month'] = df['order_date'].dt.month",
+   check: c => /dt\.month/.test(c),
+   setup:`df = pd.DataFrame({'order_id':[1001,1002,1003,1004,1005],'customer':['Ravi','Priya','Amit','Sara','Kiran'],'amount':[15000,55000,22000,8000,3500],'order_date':['2024-01-15','2024-02-20','2024-01-05','2024-03-10','2024-02-28']})`
+  },
+  {cat:"Time Series", diff:"hard", scenario:"Sales", icon:"📊", points:20,
+   title:"Monthly Sales Resample",
+   desc:"Set <code>sale_date</code> as the index and resample by month to get the <code>sum</code> of <code>amount</code>.",
+   dataset:"sales: sale_date, rep_name, amount",
+   hint:"First: df['sale_date']=pd.to_datetime(df['sale_date'])\ndf=df.set_index('sale_date')\nThen: df['amount'].resample('ME').sum()",
+   check: c => /resample/.test(c) && /'ME'|'M'|'month'/.test(c),
+   setup:`df = pd.DataFrame({'sale_date':['2024-01-05','2024-01-20','2024-02-10','2024-02-25','2024-03-08','2024-03-22'],'rep_name':['Amit','Priya','Ravi','Sara','Amit','Priya'],'amount':[120000,95000,140000,88000,110000,130000]})`
+  },
+
+  // ── ADVANCED ──────────────────────────────────────
+  {cat:"Advanced", diff:"hard", scenario:"E-Commerce", icon:"🛒", points:25,
+   title:"Rank Customers by Spend",
+   desc:"Add a column <code>rank</code> ranking customers by <code>total_spend</code> from highest (1) to lowest.\nUse <code>rank()</code> with <code>ascending=False</code>.",
+   dataset:"customers: name, city, total_spend",
+   hint:"Use: df['rank'] = df['total_spend'].rank(ascending=False).astype(int)",
+   check: c => /\.rank\(/.test(c) && /ascending.*False|False.*ascending/.test(c),
+   setup:`df = pd.DataFrame({'name':['Ravi','Priya','Amit','Sara','Kiran','Deepak'],'city':['Mumbai','Delhi','Pune','Bangalore','Chennai','Hyderabad'],'total_spend':[85000,210000,45000,175000,62000,95000]})`
+  },
+  {cat:"Advanced", diff:"hard", scenario:"HR", icon:"👥", points:25,
+   title:"Cumulative Sum",
+   desc:"Sort by <code>salary</code> descending and add a column <code>cumulative_salary</code> showing the running total.\nUse <code>cumsum()</code>.",
+   dataset:"employees: name, department, salary",
+   hint:"Use: df = df.sort_values('salary', ascending=False)\ndf['cumulative_salary'] = df['salary'].cumsum()",
+   check: c => /cumsum/.test(c),
+   setup:`df = pd.DataFrame({'name':['Deepak','Anita','Rahul','Sneha','Vikas','Meera','Arjun'],'department':['IT','HR','Finance','IT','Marketing','IT','HR'],'salary':[75000,55000,65000,85000,60000,90000,58000]})`
+  },
+  {cat:"Advanced", diff:"hard", scenario:"Sales", icon:"📊", points:25,
+   title:"Percentage of Total",
+   desc:"Add a column <code>pct_of_total</code> showing each rep's <code>q1_sales</code> as a percentage of the total q1 sales.\nRound to 2 decimal places.",
+   dataset:"sales: rep_name, region, q1_sales",
+   hint:"Use: df['pct_of_total'] = (df['q1_sales'] / df['q1_sales'].sum() * 100).round(2)",
+   check: c => /\.sum\(\)/.test(c) && /\*.*100|100.*\*/.test(c),
+   setup:`df = pd.DataFrame({'rep_name':['Amit','Priya','Ravi','Sara','Kiran','Deepak'],'region':['North','South','East','West','North','South'],'q1_sales':[120000,95000,140000,88000,110000,130000]})`
+  },
+  {cat:"Advanced", diff:"hard", scenario:"Healthcare", icon:"🏥", points:25,
+   title:"Rolling Average",
+   desc:"Calculate a 3-day rolling average of <code>daily_cases</code> and store it in a column <code>rolling_avg</code>.",
+   dataset:"covid: date, city, daily_cases",
+   hint:"Use: df['rolling_avg'] = df['daily_cases'].rolling(window=3).mean()",
+   check: c => /rolling\(/.test(c) && /mean/.test(c),
+   setup:`df = pd.DataFrame({'date':['2024-01-01','2024-01-02','2024-01-03','2024-01-04','2024-01-05','2024-01-06','2024-01-07'],'city':['Mumbai']*7,'daily_cases':[120,145,130,160,175,140,155]})`
+  },
+  {cat:"Advanced", diff:"hard", scenario:"Banking", icon:"🏦", points:25,
+   title:"Duplicate Detection",
+   desc:"Find and display all <b>duplicate</b> rows based on <code>account_no</code>.\nUse <code>duplicated()</code>.",
+   dataset:"accounts: account_no, holder_name, balance",
+   hint:"Use: df[df.duplicated(subset='account_no', keep=False)]",
+   check: c => /duplicated/.test(c) && /account_no/.test(c),
+   setup:`df = pd.DataFrame({'account_no':['SB001','SB002','SB001','SB003','SB002','SB004'],'holder_name':['Raj','Meena','Raj','Suresh','Meena','Pooja'],'balance':[15000,82000,15000,3500,82000,120000]})`
+  },
+];
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let pyodide;
+let currentQ = null;
+let score = 0, streak = 0, answered = 0, correct = 0;
+let hintOpen = false;
+let activeCategory = 'All';
+let usedQIndices = [];
+let debounceTimer;
+
+const CATS = ['All', 'Selection', 'Filtering', 'GroupBy', 'Sorting', 'Mutation',
+              'Strings', 'Missing Data', 'Merge/Join', 'Pivot', 'Time Series', 'Advanced'];
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+async function init() {
+  pyodide = await loadPyodide();
+  await pyodide.loadPackage(['pandas', 'numpy']);
+  pyodide.runPython(`
+import pandas as pd
+import numpy as np
+
+def run_user_code(setup_code, user_code):
+    try:
+        g = {'pd': pd, 'np': np}
+        exec(setup_code, g)
+        lines = [l for l in user_code.strip().split('\\n') if l.strip() and not l.strip().startswith('#')]
+        if not lines:
+            return ('empty','','')
+        exec('\\n'.join(lines[:-1]), g) if len(lines) > 1 else None
+        last = lines[-1].strip()
+        try:
+            result = eval(last, g)
+        except:
+            exec(last, g)
+            result = g.get('df', None)
+        if result is None:
+            result = g.get('df')
+        if isinstance(result, pd.DataFrame):
+            html = result.to_html(classes='df', border=0, index=True)
+            shape = f"{result.shape[0]} rows × {result.shape[1]} cols"
+            return ('dataframe', html, shape)
+        elif isinstance(result, pd.Series):
+            rows = ''.join(f'<div class="s-row"><span class="s-idx">{i}</span><span class="s-val">{v}</span></div>' for i,v in result.items())
+            info = f"Series · {len(result)} items · dtype: {result.dtype}"
+            return ('series', f'<div class="output-series">{rows}</div>', info)
+        elif result is not None:
+            return ('scalar', str(result), type(result).__name__)
+        else:
+            return ('ok', '✓ Code ran successfully', '')
+    except Exception as e:
+        return ('error', str(e), '')
+  `);
+
+  document.getElementById('loading').style.display = 'none';
+  setStatus('ready');
+  buildCatBar();
+  loadQuestion();
+  bindEditor();
+}
+
+// ═══════════════════════════════════════════════════════
+// CATEGORY BAR
+// ═══════════════════════════════════════════════════════
+function buildCatBar() {
+  const bar = document.getElementById('catbar');
+  bar.innerHTML = CATS.map(c => {
+    const count = c === 'All' ? QUESTIONS.length : QUESTIONS.filter(q => q.cat === c).length;
+    return `<button class="cat-btn ${c==='All'?'active':''}" onclick="setCategory('${c}')">${c}<span class="count">${count}</span></button>`;
+  }).join('');
+}
+
+function setCategory(cat) {
+  activeCategory = cat;
+  usedQIndices = [];
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('cat-label').textContent = cat;
+  loadQuestion();
+}
+
+// ═══════════════════════════════════════════════════════
+// QUESTION LOADING
+// ═══════════════════════════════════════════════════════
+function getPool() {
+  return activeCategory === 'All' ? QUESTIONS
+    : QUESTIONS.filter(q => q.cat === activeCategory);
+}
+
+function loadQuestion() {
+  let pool = getPool();
+  let available = pool.filter((_, i) => !usedQIndices.includes(QUESTIONS.indexOf(pool[i === undefined ? 0 : i])));
+
+  // pick available or cycle
+  let candidates = pool.filter(q => !usedQIndices.includes(QUESTIONS.indexOf(q)));
+  if (candidates.length === 0) { usedQIndices = []; candidates = pool; }
+
+  // random pick
+  const q = candidates[Math.floor(Math.random() * candidates.length)];
+  usedQIndices.push(QUESTIONS.indexOf(q));
+  currentQ = q;
+
+  renderQuestion(q);
+  document.getElementById('code-input').value = '';
+  document.getElementById('output').innerHTML = '<div class="placeholder-out">▶ Run your code to see output</div>';
+  document.getElementById('output-shape').textContent = '';
+  hintOpen = false;
+  document.getElementById('hint-box').style.display = 'none';
+}
+
+function renderQuestion(q) {
+  const colorMap = {
+    'E-Commerce':'#ff6b35', 'HR':'#9b5de5', 'Banking':'#00d4ff',
+    'Sales':'#ffd166', 'Healthcare':'#06d6a0'
+  };
+  const bgMap = {
+    'E-Commerce':'#1a0d07', 'HR':'#13091f', 'Banking':'#071318',
+    'Sales':'#1a1500', 'Healthcare':'#071a12'
+  };
+  const color = colorMap[q.scenario] || '#dce4f0';
+  const bg = bgMap[q.scenario] || '#111';
+
+  document.getElementById('scenario-tag').innerHTML = `${q.icon} ${q.scenario}`;
+  document.getElementById('scenario-tag').style.cssText = `color:${color};background:${bg};border:1px solid ${color}33;`;
+
+  const diffLevels = {easy:1, medium:2, hard:3};
+  const d = diffLevels[q.diff] || 1;
+  const cls = q.diff;
+  ['p1','p2','p3'].forEach((id,i) => {
+    const el = document.getElementById(id);
+    el.className = 'd-pip' + (i < d ? ` filled ${cls}` : '');
+  });
+
+  document.getElementById('q-title').textContent = q.title;
+  document.getElementById('q-desc').innerHTML = q.desc.replace(/\n/g,'<br>');
+  document.getElementById('dp-content').textContent = q.dataset;
+  document.getElementById('hint-box').textContent = q.hint;
+  document.getElementById('q-num').textContent = `${answered + 1} answered`;
+  document.getElementById('ans-count').textContent = answered;
+}
+
+// ═══════════════════════════════════════════════════════
+// EDITOR
+// ═══════════════════════════════════════════════════════
+function bindEditor() {
+  const ta = document.getElementById('code-input');
+  ta.addEventListener('input', () => {
+    updateLineNums();
+    clearTimeout(debounceTimer);
+    setStatus('running');
+    debounceTimer = setTimeout(runCode, 1000);
+  });
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Tab') { e.preventDefault(); insertAtCursor(ta, '    '); }
+  });
+}
+
+function insertAtCursor(ta, text) {
+  const s = ta.selectionStart, e = ta.selectionEnd;
+  ta.value = ta.value.substring(0, s) + text + ta.value.substring(e);
+  ta.selectionStart = ta.selectionEnd = s + text.length;
+  updateLineNums();
+}
+
+function updateLineNums() {
+  const lines = document.getElementById('code-input').value.split('\n').length;
+  document.getElementById('line-nums').textContent = Array.from({length: lines}, (_,i) => i+1).join('\n');
+}
+
+function runManual() {
+  clearTimeout(debounceTimer);
+  runCode();
+}
+
+function runCode() {
+  if (!currentQ || !pyodide) return;
+  const code = document.getElementById('code-input').value.trim();
+  if (!code) { setStatus('ready'); return; }
+
+  const t0 = performance.now();
+  try {
+    const setup = currentQ.setup.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n');
+    const usr = code.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n');
+    const res = pyodide.runPython(`run_user_code('${setup}', '${usr}')`).toJs();
+    const [type, content, meta] = res;
+    const elapsed = (performance.now() - t0).toFixed(0);
+
+    document.getElementById('run-time').textContent = `${elapsed}ms`;
+    document.getElementById('output-shape').textContent = meta || '';
+
+    const out = document.getElementById('output');
+    if (type === 'dataframe') out.innerHTML = content;
+    else if (type === 'series') out.innerHTML = content;
+    else if (type === 'scalar') out.innerHTML = `<div class="scalar-out">${content}</div>`;
+    else if (type === 'error') { out.innerHTML = `<div class="error-out">${content}</div>`; setStatus('error'); return; }
+    else out.innerHTML = `<div style="color:var(--green);font-family:'IBM Plex Mono';padding:20px;">${content}</div>`;
+
+    setStatus('ready');
+    checkAnswer(code);
+  } catch(e) {
+    document.getElementById('output').innerHTML = `<div class="error-out">${e.message}</div>`;
+    setStatus('error');
+  }
+}
+
+function checkAnswer(code) {
+  if (!currentQ) return;
+  if (currentQ.check(code)) {
+    answered++;
+    correct++;
+    streak++;
+    score += currentQ.points + (streak > 1 ? Math.min(streak * 2, 10) : 0);
+    updateStats();
+    showSuccess();
+  }
+}
+
+function showSuccess() {
+  const emojis = ['🎯','⚡','🔥','✅','🚀','💡','🏆','🎉'];
+  document.getElementById('sc-emoji').textContent = emojis[Math.floor(Math.random()*emojis.length)];
+  document.getElementById('sc-title').textContent = currentQ.title + ' ✓';
+  const bonus = streak > 1 ? ` (+${Math.min(streak*2,10)} streak bonus)` : '';
+  document.getElementById('sc-pts').textContent = `+${currentQ.points} points${bonus}`;
+  document.getElementById('sc-streak').textContent = `🔥 Streak: ${streak}`;
+  document.getElementById('overlay').classList.add('show');
+}
+
+function nextQuestion() {
+  document.getElementById('overlay').classList.remove('show');
+  loadQuestion();
+}
+
+function skipQuestion() {
+  answered++;
+  streak = 0;
+  updateStats();
+  loadQuestion();
+}
+
+function updateStats() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('streak').textContent = streak;
+  const acc = answered > 0 ? Math.round((correct/answered)*100) + '%' : '-';
+  document.getElementById('accuracy').textContent = acc;
+  document.getElementById('q-num').textContent = `${answered + 1} answered`;
+  document.getElementById('ans-count').textContent = answered;
+}
+
+function toggleHint() {
+  hintOpen = !hintOpen;
+  document.getElementById('hint-box').style.display = hintOpen ? 'block' : 'none';
+}
+
+function setStatus(s) {
+  document.getElementById('status-dot').className = s;
+}
+
+init();
+</script>
+</body>
+</html>
